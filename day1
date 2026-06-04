@@ -1,0 +1,485 @@
+requirement 1
+    
+  you are given a large log file:
+/var/log/application.log
+❓ Task:
+You need to find:
+All lines containing the word "ERROR"
+From those, show only the last 10 occurrences
+
+👉 Write the Linux command(s) you will use and explain briefly what it does.
+
+  Answer -- grep -i "ERROR" /var/log/application.log | tail -10
+
+
+Requirement 2
+
+  ❓ You need to find:
+All processes running Java
+Show only process ID (PID) and command name
+Then sort them by memory usage (highest first)
+
+👉 Write the command(s) and explain.
+
+  Answer -- 
+  ps -eo pid,comm,%mem --sort=-%mem | grep java
+    or
+  ps -eo pid,comm,%mem --sort=-%mem | grep -i java
+
+  🧠 Explanation:
+ps -eo → selects specific columns
+pid → process ID
+comm → command name
+%mem → memory usage
+--sort=-%mem → highest memory first
+
+Requirement 3
+❓ You need to:
+
+Find all files in /var/log/ that:
+
+are larger than 50MB
+were modified in the last 7 days
+show file size + name
+
+👉 Write the correct command(s)
+
+  Answer - 
+  find /var/log -type f -size +50M -mtime -7 -exec ls -lh {} \;
+or
+  find /var/log -type f -size +50M -mtime -7 -exec du -h {} \;
+
+🧠 Explanation:
+find /var/log → search location
+-type f → only files
+-size +50M → larger than 50MB
+-mtime -7 → modified in last 7 days
+-exec ls -lh → shows size + readable format
+\; → terminates exec command
+
+
+Requirement 4 -
+  ❓ Task 1:
+
+Write a shell script that:
+
+checks if a file /tmp/test.txt exists
+if it exists → print "File exists"
+if not → create it and print "File created"
+
+👉 
+Write the script 👍
+
+#!/bin/bash
+
+file="/tmp/test.txt"
+
+if [ -f "$file" ]; then
+    echo "File exists"
+else
+    touch "$file"
+    echo "File created"
+fi
+
+
+Requirement 5 -
+
+Write a shell script that:
+takes a directory path as input argument
+counts number of .log files inside it
+
+prints:
+Total log files: X
+👉 Example usage:
+./script.sh /var/log
+Write your script 👍
+
+Answer --
+  #!/bin/bash
+
+dir=$1
+
+count=$(find "$dir" -type f -name "*.log" | wc -l)
+
+echo "Total log files: $count"
+
+🧠 Explanation:
+$1 → first argument (directory)
+find → searches .log files
+wc -l → counts lines (i.e., number of files found)
+
+another way using the read variable 
+
+  #!/bin/bash
+
+echo "Enter directory path:"
+read dir
+
+count=$(find "$dir" -type f -name "*.log" | wc -l)
+
+echo "Total log files: $count"
+
+
+  
+  git starts here --
+Requirement 6
+
+  git clone --mirror <repo-url>  (first we will keep the backup of the repository - so nothing will happen wrong to the repository)
+cd repo.git  (moving to that repo)
+
+git filter-repo --invert-paths --path passwords.txt   (removing the passwords.txt)
+
+git push origin --force --all    (pushing changes back to the remote repo forcefully)
+git push origin --force --tags    (need to force push the tags as well - cause some content will be available for passwords.txt file exists here)
+
+
+
+Requirement 7
+
+❓ Scenario:
+
+You are on branch feature/login.
+
+You committed 5 changes, but:
+
+The last 2 commits are wrong
+You have NOT pushed yet
+
+👉 How will you:
+
+Remove last 2 commits
+Keep code changes or discard them (explain both options)
+
+Answer --
+Option 1: Remove last 2 commits but keep code
+  git reset --soft HEAD~2   -- staaged
+
+git reset --mixed HEAD~2    ==unstaged
+
+Option 2: Remove commits AND code
+git reset --hard HEAD~2
+
+  🔹 Option 3: Clean commit history (recommended in teams)
+git rebase -i HEAD~5     - squash operation here 
+pick
+pick
+squash
+squash
+
+🧠 Key DevOps insight (important for interviews)
+Method	Use case
+reset	local undo commits
+rebase	clean history before PR
+squash	combine commits in feature branch
+hard reset	destructive, use carefully
+
+
+Ansible Part
+
+  Requirement
+  You need to:
+
+Install nginx
+Start the service
+Enable it on boot
+Target group: web_servers
+
+👉 Write a simple Ansible playbook for this task.
+
+(Reply when ready 👍)
+
+Answer -
+---
+- name: Install and configure nginx
+  hosts: web_servers
+  become: yes
+
+  vars:
+    pkg_name: nginx
+
+  tasks:
+    - name: Install nginx package
+      apt:
+        name: "{{ pkg_name }}"
+        state: present
+        update_cache: yes
+
+    - name: Start and enable nginx service
+      service:
+        name: "{{ pkg_name }}"
+        state: started
+        enabled: yes
+
+  using handlers -
+
+  ---
+- name: Install nginx with handler
+  hosts: web_servers
+  become: yes
+
+  tasks:
+    - name: Install nginx
+      apt:
+        name: nginx
+        state: present
+        update_cache: yes
+      notify: restart nginx
+
+  handlers:
+    - name: restart nginx
+      service:
+        name: nginx
+        state: restarted
+        enabled: yes
+
+Requirement -2 
+  ❓ Scenario:
+
+You have 5 servers in web_servers group.
+
+You need to:
+
+copy a file index.html from your local machine
+place it into /var/www/html/
+ensure permissions are 0644
+
+👉 Write the Ansible task or playbook.
+
+
+Answer -
+
+---
+- name: Copy index file to web servers
+  hosts: web_servers
+  become: yes
+
+  tasks:
+    - name: Copy index.html to web root
+      copy:
+        src: index.html
+        dest: /var/www/html/index.html
+        mode: '0644'
+
+
+Requirement -3 
+
+❓ Scenario:
+
+You need to:
+
+install docker
+start docker service
+ensure it runs on boot
+only run this on Ubuntu servers
+
+👉 Write the Ansible playbook using proper condition (when).
+
+(Reply when ready 👍)
+
+Answer -
+
+---
+- name: Install Docker on Ubuntu
+  hosts: demo
+  become: yes
+
+  tasks:
+    - name: Install Docker
+      apt:
+        name: docker.io
+        state: present
+        update_cache: yes
+      when: ansible_os_family == "Debian"
+
+    - name: Start Docker service
+      service:
+        name: docker
+        state: started
+        enabled: yes
+      when: ansible_os_family == "Debian"
+
+
+Docker part starts.
+
+Requirement 1 -
+❓ Task:
+
+You need to create a Dockerfile for a simple Python app:
+
+Requirements:
+
+Base image: python:3.9
+Copy application code
+Install dependencies from requirements.txt
+Run app.py when container starts
+
+👉 
+Write the Dockerfile.
+
+Answer -
+FROM python:3.9
+
+WORKDIR /mydata
+
+# Copy requirements first (better caching)
+COPY requirements.txt .
+
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Create non-root user
+RUN useradd -m pythonuser
+
+# Copy application code
+COPY . .
+
+# Set ownership
+RUN chown -R pythonuser:pythonuser /mydata
+
+USER pythonuser
+
+LABEL maintainer="amit kharse"
+LABEL version="v1.0.1"
+
+CMD ["python", "app.py"]
+
+
+Requirement -2
+
+❓ Scenario:
+
+You need to run a container:
+
+image: nginx
+expose port 80 on host port 8080
+run in detached mode
+container name: webserver
+
+👉 Write the exact Docker command.
+
+Answer -
+
+docker run -dt --name webserver -p 8080:80 nginx
+
+
+kuberentes started
+
+Requirement 1
+
+You need to deploy an nginx application with:
+
+Image: nginx:latest
+3 replicas
+Container port: 80
+
+👉 
+Write a Kubernetes Deployment manifest for this requirement.
+
+deployment.yml
+
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: nginx-deployment
+  labels:
+    app: nginx
+
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: nginx
+
+  template:
+    metadata:
+      labels:
+        app: nginx
+
+    spec:
+      containers:
+        - name: nginx-container
+          image: nginx:latest
+          ports:
+            - containerPort: 80
+
+
+  Requirement 2
+
+❓ Task:
+
+You already deployed nginx Deployment.
+
+Now you need to expose it inside the cluster:
+
+Service type: ClusterIP
+Port: 80
+Target port: 80
+Selector: app = nginx
+
+👉 Write the Kubernetes Service YAML.
+
+apiVersion: v1
+kind: Service
+
+metadata:
+  name: nginx-service
+
+spec:
+  type: ClusterIP
+
+  selector:
+    app: nginx
+
+  ports:
+    - port: 80
+      targetPort: 80
+
+
+  port forwarding command --
+  kubectl port-forward service/nginx-service 8080:80 --address 0.0.0.0
+
+Terraform starts here --
+
+    requirement -
+    ❓ Scenario:
+
+You need to:
+
+Create an S3 bucket
+Enable versioning
+Add a tag: Environment = Dev
+Bucket name: devops-demo-bucket-12345
+
+👉 Write Terraform code for this.
+
+
+terraform {
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 6.0"
+    }
+  }
+}
+
+provider "aws" {
+  region = "us-east-1"
+}
+
+resource "aws_s3_bucket" "my_bucket" {
+  bucket = "devops-demo-bucket-12345"
+
+  tags = {
+    Environment = "Dev"
+  }
+}
+
+resource "aws_s3_bucket_versioning" "versioning" {
+  bucket = aws_s3_bucket.my_bucket.id
+
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+
