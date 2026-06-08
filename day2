@@ -1,0 +1,523 @@
+Requirement 1
+Scenario
+A filesystem suddenly becomes 100% full.
+You run:
+df -h
+and see:
+/dev/xvda1   100%
+Questions
+What is the difference between:
+df -h
+du -sh
+How would you find the top 10 largest files on the server?
+A log file is consuming 50 GB. How would you safely clear it without deleting the file?
+What is log rotation and why is it important?
+
+Answer -
+finding the largest 10 files from the server the command is -
+find / -type f -exec du -h {} + | sort -rh | head -10
+
+or more commonly
+du -ah / | sort -rh | head -10
+
+for 50GB log file --
+Safely empty the file:
+> app.log
+or
+truncate -s 0 app.log
+example -
+truncate -s 0 /var/log/application.log
+
+This keeps:
+Same file
+Same permissions
+Same ownership
+while reducing size to 0.
+This is a favorite production support question.
+
+Log rotation:
+Automatically rotates,
+compresses,
+archives,
+and removes old log files.
+
+Benefits:
+
+Prevents disk-full issues.
+Maintains historical logs.
+Reduces storage usage.
+Improves application stability.
+
+example -
+/etc/logrotate.conf
+or
+/etc/logrotate.d/
+
+example policy
+daily
+rotate 7
+compress
+missingok
+
+Meaning:
+
+Rotate daily.
+Keep 7 copies.
+Compress old logs.
+Ignore missing logs.
+
+Senior-Level Answer
+When disk becomes 100% full:
+df -h
+
+Find affected filesystem.
+
+step 2
+du -sh /*
+Find large directories.
+
+step 3
+du -ah / | sort -rh | head -20
+find largest files
+
+if log file is huge 
+truncate -s 0 app.log
+
+Configure
+logrotate
+to prevent recurrence.
+
+
+Requirement 2 -
+
+A Java application is running on port 8080.
+
+Users report:
+
+Application is reachable sometimes and unreachable sometimes.
+
+Questions
+How would you verify that port 8080 is listening?
+Which process owns port 8080?
+How would you capture real-time logs?
+How would you check network connectivity from another server?
+What Linux commands would you use to determine whether the issue is:
+Application
+Port
+Firewall
+DNS
+Network
+
+Answer -
+check - ps -ef | grep java
+
+systemctl status app
+
+journalctl -u app -f
+
+OutOfMemoryError
+Connection timeout
+Application crash
+
+2. Is It a Port Issue?
+
+Check:
+ss -tulnp | grep 8080
+if nothing is listning 
+Application is down
+
+Is It a Firewall Issue?
+check
+iptables -L -n
+
+or
+firewall-cmd --list-all
+
+or ufw status
+
+verify
+8080/TCP allowed
+
+is it dns issue?
+check
+nslookup app.company.com
+
+or
+dig app.company.com
+
+example
+nslookup app.company.com
+
+Is It a Network Issue?
+from another server
+ping appserver
+
+traceroute appserver
+
+telnet appserver 8080
+or
+nc -zv appserver 8080
+
+example
+nc -zv 10.10.10.20 8080
+
+output
+Connection succeeded
+or
+connection refused
+
+Requirement 3
+
+Scenario
+
+A server is running very slowly.
+
+You suspect that a process is consuming excessive CPU and memory.
+
+Question
+
+Explain the difference between these commands and when you would use each:
+
+top
+htop
+ps -ef
+ps aux
+vmstat
+iostat
+sar
+
+Also explain:
+
+What is CPU Steal Time?
+What is Swap Memory?
+Why is high swap usage dangerous for applications?
+
+Answer as if you're in a 5–6 year DevOps interview.
+
+Answer -
+
+vmstat 1
+Shows:
+
+CPU usage
+Memory usage
+Swap activity
+Context switching
+I/O statistics
+
+Important columns:
+
+r = running processes
+b = blocked processes
+si = swap in
+so = swap out
+wa = I/O wait
+
+If:
+
+si > 0
+so > 0
+
+system is actively swapping.
+
+iostat
+
+Used for disk performance.
+
+iostat -x 1
+
+Shows:
+
+Disk utilization
+Read/write latency
+Throughput
+I/O wait
+
+Look at:
+%util
+await
+
+Example:
+
+%util = 100%
+
+Disk is saturated.
+
+sar
+
+Used for historical performance analysis.
+
+sar -u
+
+CPU history.
+
+sar -r
+
+Memory history.
+
+sar -n DEV
+
+Network history.
+
+Very useful when:
+
+The issue happened 2 hours ago.
+
+and you need historical metrics.
+
+
+CPU Steal Time:
+
+Time a virtual machine waits
+because the hypervisor is busy
+serving other virtual machines.
+
+Common in:
+
+AWS EC2
+VMware
+OpenStack
+
+Check:
+
+top
+Look for:
+
+st
+
+Example:
+
+st = 15%
+
+Means:
+
+15% CPU time was stolen
+by the hypervisor.
+
+This can slow applications.
+
+What is Swap?
+
+Swap is:
+
+Disk space used as virtual memory
+when RAM becomes insufficient.
+
+Example:
+
+RAM = 8 GB
+Swap = 4 GB
+
+When RAM fills up:
+
+Inactive memory pages
+move to swap.
+
+Why High Swap Is Dangerous?
+
+Because:
+
+RAM = nanoseconds
+Disk = milliseconds
+
+Disk is dramatically slower.
+
+Symptoms:
+
+Slow applications
+Slow SSH
+High latency
+Java OutOfMemory issues
+Kubernetes pod instability
+
+Check:
+
+free -h
+
+or
+
+vmstat 1
+
+If swap usage keeps increasing:
+
+Memory pressure exists.
+Linux Round Result
+Question	Score
+Linux 1	8/10
+Linux 2	6.5/10
+Linux 3	7.5/10
+Linux 4	6/10
+Linux 5	6/10
+
+
+Requirement 3
+
+Question
+
+Write a shell script that:
+
+Reads each server from servers.txt
+Pings the server
+If reachable, print:
+server1 : UP
+If unreachable, print:
+server1 : DOWN
+At the end, print:
+Total Servers : X
+UP Servers    : Y
+DOWN Servers  : Z
+
+answers -
+#!/bin/bash
+
+FILE="servers.txt"
+
+total=0
+up=0
+down=0
+
+if [ ! -f "$FILE" ]; then
+    echo "File not found!"
+    exit 1
+fi
+
+while read server
+do
+    total=$((total + 1))
+
+    ping -c 1 -W 2 "$server" > /dev/null 2>&1
+
+    if [ $? -eq 0 ]; then
+        echo "$server : UP"
+        up=$((up + 1))
+    else
+        echo "$server : DOWN"
+        down=$((down + 1))
+    fi
+
+done < "$FILE"
+
+echo "----------------------"
+echo "Total Servers : $total"
+echo "UP Servers    : $up"
+echo "DOWN Servers  : $down"
+
+
+requirement --
+Scenario
+
+You are given a directory /var/log/app/.
+
+Task:
+
+Write a shell script that:
+
+Finds all .log files
+Checks which file is larger than 100MB
+Compresses those files using gzip
+Prints list of compressed files
+Logs actions into /tmp/log_cleanup.log
+
+Answers -
+
+#!/bin/bash
+
+LOG_DIR="/var/log/app"
+LOG_FILE="/tmp/log_cleanup.log"
+
+echo "Log cleanup started at $(date)" > "$LOG_FILE"
+
+echo "Finding log files in $LOG_DIR" | tee -a "$LOG_FILE"
+
+find "$LOG_DIR" -type f -name "*.log" >> "$LOG_FILE"
+
+echo "Finding files larger than 100MB..." | tee -a "$LOG_FILE"
+
+large_files=$(find "$LOG_DIR" -type f -name "*.log" -size +100M)
+
+echo "$large_files" | tee -a "$LOG_FILE"
+
+for file in $large_files
+do
+    echo "Compressing: $file" | tee -a "$LOG_FILE"
+    
+    gzip "$file"
+
+    if [ $? -eq 0 ]; then
+        echo "Compressed successfully: $file" | tee -a "$LOG_FILE"
+    else
+        echo "Compression failed: $file" | tee -a "$LOG_FILE"
+    fi
+done
+
+echo "Compressed files:" | tee -a "$LOG_FILE"
+find "$LOG_DIR" -type f -name "*.gz" | tee -a "$LOG_FILE"
+
+echo "Log cleanup completed at $(date)" | tee -a "$LOG_FILE"
+
+
+Requirement -5
+
+Scenario
+
+You are given a list of services:
+
+nginx
+docker
+jenkins
+ssh
+Task:
+
+Write a shell script that:
+
+Checks if each service is running
+If not running → start the service
+If start fails → log it in /tmp/service_failure.log
+Print final status of all services
+
+Answer -
+
+#!/bin/bash
+
+SERVICES="nginx docker jenkins ssh"
+FAIL_LOG="/tmp/service_failure.log"
+
+echo "Service check started at $(date)" > "$FAIL_LOG"
+
+echo "------------------------------------"
+echo "Checking services status..."
+echo "------------------------------------"
+
+for service in $SERVICES
+do
+    echo "Checking: $service"
+
+    systemctl is-active --quiet "$service"
+
+    if [ $? -eq 0 ]; then
+        echo "$service : RUNNING"
+    else
+        echo "$service : NOT RUNNING"
+
+        echo "Attempting to start $service..."
+
+        systemctl start "$service"
+
+        if [ $? -eq 0 ]; then
+            echo "$service started successfully"
+        else
+            echo "$service FAILED to start"
+            echo "$(date) - $service failed to start" >> "$FAIL_LOG"
+        fi
+    fi
+
+done
+
+echo "------------------------------------"
+echo "Service check completed"
+echo "Failure log: $FAIL_LOG"
+
+
+
+
+
